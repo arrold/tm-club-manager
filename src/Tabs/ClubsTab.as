@@ -69,6 +69,47 @@ class ClubsTab : Tab {
             startnew(RefreshClubs);
         }
 
+        // --- Auto-Audit: sweep multiple clubs (select -> bulk audit -> bulk apply, per club) ---
+        AutoAudit::EnsureLoaded();
+        if (UI::CollapsingHeader(Icons::Refresh + " Auto-Audit Clubs")) {
+            if (State::autoAuditRunning) {
+                UI::Text("\\$f80" + Icons::Spinner + " " + State::autoAuditStatus);
+                UI::ProgressBar(State::autoAuditProgress, vec2(-1, 0), "");
+                if (UI::Button(Icons::Times + " Stop after current club")) AutoAudit::Cancel();
+            } else {
+                State::autoAuditApply = UI::Checkbox("Auto-apply changes after each club's audit", State::autoAuditApply);
+                uint selCount = State::autoAuditClubIds.Length;
+                UI::BeginDisabled(selCount == 0);
+                if (UI::Button(Icons::Refresh + " Run Selected (" + selCount + ")")) {
+                    startnew(AutoAudit::RunAll);
+                }
+                UI::EndDisabled();
+                if (State::autoAuditStatus != "") {
+                    UI::SameLine();
+                    UI::TextDisabled(State::autoAuditStatus);
+                }
+
+                UI::Separator();
+                if (State::MyClubs.Length == 0) {
+                    UI::TextDisabled("Clubs not loaded yet - let the club list load first.");
+                } else {
+                    UI::TextDisabled("Tick the clubs to sweep (remembered for next time):");
+                    for (uint i = 0; i < State::MyClubs.Length; i++) {
+                        Club@ c = State::MyClubs[i];
+                        string role = c.Role.ToUpper();
+                        bool isManager = (role == "ADMIN" || role == "CREATOR" || role == "CONTENT_CREATOR");
+                        if (!isManager) continue;
+                        bool ticked = AutoAudit::Contains(c.Id);
+                        bool now = UI::Checkbox(c.Name + "##aa_" + c.Id, ticked);
+                        if (now != ticked) {
+                            if (now) AutoAudit::Add(c.Id);
+                            else AutoAudit::Remove(c.Id);
+                        }
+                    }
+                }
+            }
+        }
+
         if (State::SelectedClub !is null) {
             UI::Separator();
             UI::Text("Club ID: " + State::SelectedClub.Id);
@@ -189,6 +230,8 @@ class ClubsTab : Tab {
         } else {
             // Initial state: No audit in progress or complete for this club session
             if (UI::Button(Icons::Search + " Audit All Subscriptions")) startnew(DoBulkAudit);
+            UI::SameLine();
+            if (UI::Button(Icons::CloudUpload + " Audit & Apply All")) startnew(AutoAudit::RunCurrent);
         }
 
         if (ConfigImporter::log.Length > 0) {
