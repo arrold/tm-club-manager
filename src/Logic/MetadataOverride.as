@@ -482,7 +482,7 @@ namespace MetadataOverrides {
                 Json::Value@ list = results.GetType() == Json::Type::Array ? results : (results.HasKey("mapList") ? results["mapList"] : null);
                 if (list !is null && list.GetType() == Json::Type::Array) {
                     if (list.Length > 0) {
-                        trace("[Metadata Sync] First item keys: " + string::Join(list[0].GetKeys(), ", "));
+                        trace("[Metadata Sync] First item keys: " + JoinStrings(list[0].GetKeys(), ", "));
                     }
                     for (uint k = 0; k < list.Length; k++) {
                         string uid = JsonGetString(list[k], "mapUid");

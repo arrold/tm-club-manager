@@ -260,7 +260,7 @@ namespace API {
 
     Json::Value@ GetMapsInfo(const string[] &in uids) {
         if (uids.Length == 0) return null;
-        string uidList = string::Join(uids, ",");
+        string uidList = JoinStrings(uids, ",");
         return FetchLiveEndpoint(NadeoServices::BaseURLLive() + "/api/token/map/get-multiple?mapUidList=" + uidList);
     }
 }

@@ -616,7 +616,7 @@ class TmxSearchFilters {
     Json::Value@ ToExportJson() {
         Json::Value@ json = Json::Object();
         if (MapName != "") json["MapName"] = MapName;
-        if (AuthorNames.Length > 0) json["Authors"] = string::Join(AuthorNames, ", ");
+        if (AuthorNames.Length > 0) json["Authors"] = JoinStrings(AuthorNames, ", ");
         if (ResultLimit != 25) json["MapLimit"] = int(ResultLimit);
         if (MinAwards > 0) json["MinAwards"] = int(MinAwards);
         if (CurrentPage > 1) json["CurrentPage"] = CurrentPage;

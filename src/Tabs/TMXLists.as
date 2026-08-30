@@ -124,7 +124,7 @@ class TMXListsTab : Tab {
                 UI::TableNextColumn();
                 UI::Text(m.DifficultyName);
                 UI::TableNextColumn();
-                UI::Text(string::Join(m.Tags, ", "));
+                UI::Text(JoinStrings(m.Tags, ", "));
                 UI::TableNextColumn();
                 if (UI::Button(Icons::Trash + "##rem" + i)) {
                     CustomLists::Remove(State::SelectedListId, m.Uid);

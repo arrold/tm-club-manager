@@ -300,7 +300,7 @@ TmxMap@[] FilterTmxResults(Json::Value@ json, TmxSearchFilters@ f, uint requeste
     }
 
     if (results is null || results.GetType() != Json::Type::Array) {
-        if (json.GetType() == Json::Type::Object) trace("[TMX] MapList/Results not found. Keys: " + string::Join(json.GetKeys(), ", "));
+        if (json.GetType() == Json::Type::Object) trace("[TMX] MapList/Results not found. Keys: " + JoinStrings(json.GetKeys(), ", "));
         else trace("[TMX] Response is not an object! Type: " + tostring(json.GetType()));
         return filtered;
     }
@@ -829,35 +829,76 @@ void DoTmxSearch() {
     State::searchInProgress = false;
 }
 
+// Extract current map UIDs from a campaign/room API response, mirroring LoadActivityMaps'
+// parsing (campaign playlist items carry "mapUid"; room maps are objects or bare strings).
+string[] ExtractActivityUids(Json::Value@ src) {
+    string[] result;
+    if (src is null || src.GetType() != Json::Type::Object) return result;
+    Json::Value@ list = GetMapListFromJson(src);
+    if (list is null && src.HasKey("campaign")) @list = GetMapListFromJson(src["campaign"]);
+    if (list is null && src.HasKey("room")) @list = GetMapListFromJson(src["room"]);
+    if (list is null || list.GetType() != Json::Type::Array) return result;
+    for (uint i = 0; i < list.Length; i++) {
+        Json::Value@ item = list[i];
+        string uid = "";
+        if (item.GetType() == Json::Type::Object && item.HasKey("mapUid")) uid = string(item["mapUid"]).Trim();
+        else if (item.GetType() == Json::Type::String) uid = string(item).Trim();
+        if (uid != "" && !uid.Contains(":error-") && result.Find(uid) < 0) result.InsertLast(uid);
+    }
+    return result;
+}
+
 void DoBatchAdd() {
-    if (State::TargetActivity is null) return;
-    
-    string[] toAdd;
+    Activity@ a = State::TargetActivity;
+    if (a is null || State::SelectedClub is null) return;
+    if (a.Type == "room" && a.MirrorCampaignId > 0) {
+        UI::ShowNotification("Club Manager", "This room mirrors a campaign - add the maps to that campaign instead.", vec4(0.8, 0.4, 0.1, 1), 6000);
+        return;
+    }
+
+    // Read the activity's CURRENT maps straight from the server, NOT from a.Maps.
+    // After a prior add, RefreshActivities swaps in fresh Activity objects but TargetActivity
+    // keeps pointing at the old one whose .Maps is stale - which made every add overwrite the last.
+    uint clubId = State::SelectedClub.Id;
+    string[] finalUids;
+    if (a.Type == "campaign") {
+        finalUids = ExtractActivityUids(API::GetCampaignMaps(clubId, a.CampaignId));
+    } else if (a.Type == "room") {
+        finalUids = ExtractActivityUids(API::GetClubRoom(clubId, a.RoomId));
+    }
+    uint existingCount = finalUids.Length;
+
+    // Append the newly selected search results (register on Nadeo if needed, dedupe against existing).
+    uint addedCount = 0;
     for (uint i = 0; i < State::tmxSearchResults.Length; i++) {
-        if (State::tmxSelected[i]) {
-            string uid = State::tmxSearchResults[i].Uid;
-            if (!Nadeo::IsMapUploaded(uid)) {
-                Nadeo::RegisterMap(uid);
-                yield();
-            }
-            toAdd.InsertLast(uid);
+        if (!State::tmxSelected[i]) continue;
+        string uid = State::tmxSearchResults[i].Uid;
+        if (finalUids.Find(uid) >= 0) continue; // already in the activity
+        if (!Nadeo::IsMapUploaded(uid)) {
+            Nadeo::RegisterMap(uid);
+            yield();
         }
+        finalUids.InsertLast(uid);
+        addedCount++;
     }
 
-    if (toAdd.Length == 0) return;
-
-    // Check Limits
-    uint addedCount = toAdd.Length;
-    if (State::TargetActivity.Type == "campaign" && toAdd.Length > 25) {
-        UI::ShowNotification("Capacity Exceeded", "Adding these maps would exceed the Nadeo Campaign limit of 25. Please remove some maps first or select fewer maps.", vec4(0.8, 0.2, 0.2, 1), 6000);
-        return;
-    } else if (State::TargetActivity.Type == "room" && toAdd.Length > 100) {
-        UI::ShowNotification("Capacity Exceeded", "Adding these maps would exceed the Room limit of 100. Please remove some maps first or select fewer maps.", vec4(0.8, 0.2, 0.2, 1), 6000);
+    if (addedCount == 0) {
+        Notify("No new maps added (nothing selected, or all already in " + a.Name + ").");
         return;
     }
-    
-    Notify("Appending " + addedCount + " maps to " + State::TargetActivity.Name + "...");
-    ApplyBatchToActivity(State::TargetActivity, toAdd);
+
+    // Capacity check on the resulting total, not just the batch.
+    uint cap = (a.Type == "room") ? 100 : 25;
+    if (finalUids.Length > cap) {
+        UI::ShowNotification("Capacity Exceeded",
+            "That would put " + finalUids.Length + " maps in '" + a.Name + "' (limit " + cap
+            + "). It already has " + existingCount + " - remove some first or select fewer.",
+            vec4(0.8, 0.2, 0.2, 1), 7000);
+        return;
+    }
+
+    Notify("Appending " + addedCount + " map(s) to " + a.Name + " (now " + finalUids.Length + ")...");
+    ApplyBatchToActivity(a, finalUids);
     startnew(RefreshActivities);
 }
 
@@ -867,7 +908,7 @@ void ApplyBatchToActivity(Activity@ a, string[]@ uids) {
         warn("Attempted to write maps to mirrored room " + a.Id + ". Operation cancelled.");
         return;
     }
-    
+
     string[] finalUids;
     for (uint i = 0; i < uids.Length; i++) finalUids.InsertLast(uids[i]);
 

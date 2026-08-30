@@ -35,6 +35,14 @@ namespace State {
     string bulkAuditStatus = "";
     float bulkAuditProgress = 0.0f;
 
+    // Auto-Audit (multi-club sweep: select -> bulk audit -> bulk apply, per club)
+    bool autoAuditRunning = false;
+    string autoAuditStatus = "";
+    float autoAuditProgress = 0.0f;
+    uint[] autoAuditClubIds;        // configured clubs to sweep, in order
+    bool autoAuditListLoaded = false;
+    bool autoAuditApply = true;     // auto-apply changes after each club's audit
+
 
     // Local Maps State
     LocalMap@[] LocalMaps;

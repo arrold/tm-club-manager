@@ -10,6 +10,9 @@ Openplanet.log
 /.vscode/
 /.claude/
 
+# Personal club-specific documentation (not part of the plugin)
+/docs/
+
 # Windows specifics
 Thumbs.db
 desktop.ini
