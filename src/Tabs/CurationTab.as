@@ -36,7 +36,7 @@ class CurationTab : Tab {
         f.MapName = UI::InputText("Map Name", f.MapName);
         UI::SameLine();
         
-        string authorBuffer = string::Join(f.AuthorNames, ", ");
+        string authorBuffer = JoinStrings(f.AuthorNames, ", ");
         string newAuthorBuffer = UI::InputText("Author(s)", authorBuffer);
         if (UI::IsItemHovered()) UI::SetTooltip("Use comma-separated names for multi-author search\nExample: hf.Zertrov, simon.tm");
         
@@ -461,7 +461,7 @@ class CurationTab : Tab {
                 UI::TableNextColumn();
                 UI::Text(m.DifficultyName);
                 UI::TableNextColumn();
-                UI::Text(string::Join(m.Tags, ", "));
+                UI::Text(JoinStrings(m.Tags, ", "));
                 UI::TableNextColumn();
                 if (UI::Button(Icons::ExternalLink + "##tmx" + i)) {
                     OpenBrowserURL("https://trackmania.exchange/maps/" + m.TrackId);

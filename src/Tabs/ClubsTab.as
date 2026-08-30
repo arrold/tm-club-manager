@@ -658,7 +658,7 @@ class ClubsTab : Tab {
         if (sub.SourceType == 0) {
             if (UI::TreeNode("Subscription Filter Summary##" + a.Id)) {
                 if (sub.Filters.CurrentPage > 1) UI::TextDisabled("Page: " + sub.Filters.CurrentPage);
-                if (sub.Filters.AuthorNames.Length > 0) UI::TextDisabled("Author(s): " + string::Join(sub.Filters.AuthorNames, ", "));
+                if (sub.Filters.AuthorNames.Length > 0) UI::TextDisabled("Author(s): " + JoinStrings(sub.Filters.AuthorNames, ", "));
                 if (sub.Filters.Vehicle >= 0 && sub.Filters.Vehicle < int(TMX::VEHICLE_NAMES.Length))
                     UI::TextDisabled("Vehicle: " + TMX::VEHICLE_NAMES[sub.Filters.Vehicle]);
 
@@ -667,8 +667,8 @@ class ClubsTab : Tab {
                 if (sub.Filters.SortSecondary >= 0 && sub.Filters.SortSecondary < int(TMX::SORT_NAMES.Length))
                     UI::TextDisabled("Secondary Sort: " + TMX::SORT_NAMES[sub.Filters.SortSecondary]);
 
-                if (sub.Filters.IncludeTags.Length > 0) UI::TextDisabled("Include: " + string::Join(sub.Filters.IncludeTags, ", "));
-                if (sub.Filters.ExcludeTags.Length > 0) UI::TextDisabled("Exclude: " + string::Join(sub.Filters.ExcludeTags, ", "));
+                if (sub.Filters.IncludeTags.Length > 0) UI::TextDisabled("Include: " + JoinStrings(sub.Filters.IncludeTags, ", "));
+                if (sub.Filters.ExcludeTags.Length > 0) UI::TextDisabled("Exclude: " + JoinStrings(sub.Filters.ExcludeTags, ", "));
 
                 string diffList = "";
                 for (uint i = 0; i < sub.Filters.Difficulties.Length; i++) if (sub.Filters.Difficulties[i]) diffList += TMX::DIFFICULTY_NAMES[i] + ", ";
@@ -821,7 +821,7 @@ class ClubsTab : Tab {
                             UI::TableNextColumn(); UI::Text(m.Name);
                             MetadataOverrides::RenderOverrideMenu(m);
                             UI::TableNextColumn(); UI::Text(m.Author);
-                            UI::TableNextColumn(); UI::Text(string::Join(m.Tags, ", "));
+                            UI::TableNextColumn(); UI::Text(JoinStrings(m.Tags, ", "));
                             UI::TableNextColumn(); UI::Text(m.SizeWarning);
                         }
                         for (uint i = 0; i < a.AuditRemoved.Length; i++) {

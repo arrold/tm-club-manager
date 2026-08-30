@@ -300,7 +300,7 @@ TmxMap@[] FilterTmxResults(Json::Value@ json, TmxSearchFilters@ f, uint requeste
     }
 
     if (results is null || results.GetType() != Json::Type::Array) {
-        if (json.GetType() == Json::Type::Object) trace("[TMX] MapList/Results not found. Keys: " + string::Join(json.GetKeys(), ", "));
+        if (json.GetType() == Json::Type::Object) trace("[TMX] MapList/Results not found. Keys: " + JoinStrings(json.GetKeys(), ", "));
         else trace("[TMX] Response is not an object! Type: " + tostring(json.GetType()));
         return filtered;
     }
