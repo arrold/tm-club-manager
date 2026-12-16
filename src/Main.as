@@ -31,7 +31,7 @@ void Main() {
 
 bool notifiedPermissionsMissing = false;
 bool CheckPermissions() {
-    if (!OpenplanetHasFullPermissions()) {
+    if (!Permissions::UseExternalProgram()) {
         if (!notifiedPermissionsMissing)
             NotifyError("Missing permissions: This plugin will do nothing. You need club access.");
         notifiedPermissionsMissing = true;
